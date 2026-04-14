@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>knarFLOWER | Professional Ordering System</title>
+    <style>
+        :root { --primary: #d81b60; --bg: #fdf2f8; --card: #ffffff; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); color: #333; padding: 20px; }
+        .container { max-width: 650px; margin: auto; background: var(--card); padding: 25px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
+        h1 { text-align: center; color: var(--primary); margin-bottom: 20px; font-weight: 800; letter-spacing: -1px; }
+        
+        .section-title { font-weight: bold; border-bottom: 2px solid var(--bg); padding-bottom: 5px; margin: 25px 0 10px; color: #d81b60; text-transform: uppercase; font-size: 14px; }
+        
+        .item-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #f9f9f9; }
+        .item-info { flex-grow: 1; }
+        .item-name { font-weight: 600; display: block; font-size: 15px; }
+        .item-price { font-size: 13px; color: #888; }
+        
+        .controls { display: flex; align-items: center; gap: 12px; }
+        .btn { background: var(--primary); color: white; border: none; width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: 18px; transition: 0.2s; display: flex; align-items: center; justify-content: center; }
+        .btn:hover { background: #ad1457; transform: scale(1.05); }
+        .qty { width: 25px; text-align: center; font-weight: bold; font-size: 16px; }
+
+        .leaf-select { margin-top: 5px; font-size: 12px; padding: 4px; border-radius: 5px; border: 1px solid #ddd; background: #fff; }
+
+        /* Summary Box & Highlighted Total */
+        .summary-box { background: #fff0f6; padding: 20px; border-radius: 15px; margin-top: 30px; border: 2px solid #ffc1e3; position: sticky; bottom: 10px; }
+        .summary-line { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
+        
+        .grand-total-container {
+            margin-top: 15px;
+            padding: 15px;
+            background: linear-gradient(135deg, #d81b60, #ad1457);
+            border-radius: 12px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(216, 27, 96, 0.2);
+        }
+        .total-label { font-weight: 600; text-transform: uppercase; font-size: 14px; }
+        #grand-total-display { font-size: 24px; font-weight: 800; }
+
+        .light-option { display: flex; align-items: center; justify-content: space-between; background: #fff; padding: 15px; border-radius: 12px; border: 1px solid #ffc1e3; margin-top: 15px; cursor: pointer; }
+        .light-option input { width: 20px; height: 20px; accent-color: var(--primary); }
+        
+        .checkout-btn { width: 100%; background: #d81b60; color: white; border: none; padding: 15px; border-radius: 12px; font-size: 18px; font-weight: bold; margin-top: 15px; cursor: pointer; transition: 0.3s; }
+        .checkout-btn:hover { background: #ad1457; }
+
+        /* Modal Styles */
+        .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); }
+        .modal-content { background-color: white; margin: 10% auto; padding: 25px; border-radius: 20px; width: 85%; max-width: 450px; box-shadow: 0 5px 20px rgba(0,0,0,0.3); }
+        .modal-header { border-bottom: 2px solid #fdf2f8; padding-bottom: 10px; margin-bottom: 15px; color: #d81b60; font-weight: bold; font-size: 20px; }
+        #order-list-details { font-family: 'Courier New', monospace; white-space: pre-wrap; background: #fafafa; padding: 15px; border-radius: 10px; font-size: 14px; line-height: 1.5; }
+        .close-modal { background: #f0f0f0; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; float: right; margin-top: 20px; }
+
+        /* Note Section */
+        .note-container { margin-bottom: 20px; }
+        .note-container label { display: block; font-size: 13px; font-weight: 600; color: #666; margin-bottom: 8px; }
+        .note-container textarea { width: 100%; height: 80px; padding: 12px; border-radius: 12px; border: 1px solid #ffc1e3; font-family: inherit; resize: none; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>knarFLOWER</h1>
+
+    <div class="section-title">Main Flowers (A-Z)</div>
+    <div id="flower-list"></div>
+
+    <div class="section-title">Fillers (A-Z)</div>
+    <div id="filler-list"></div>
+
+    <label class="light-option">
+        <span>✨ Add Fairy Lights (+₱15)</span>
+        <input type="checkbox" id="fairy-light" onchange="calculate()">
+    </label>
+    
+    <div class="section-title">Personalization</div>
+    <div class="note-container">
+        <label for="order-note">Bouquet Description / Special Requests:</label>
+        <textarea id="order-note" placeholder="e.g. Blue wrapper, pink ribbon..."></textarea>
+    </div>
+
+    <div class="summary-box">
+        <div class="summary-line"><span>Total Flowers:</span> <span id="total-qty">0</span></div>
+        <div class="summary-line"><span>Flower Pieces:</span> <span id="flowers-cost">₱0</span></div>
+        <div class="summary-line"><span>Fillers & Add-ons:</span> <span id="fillers-cost-display">₱0</span></div>
+        <div class="summary-line"><span>Wrap & TF (Service):</span> <span id="service-cost">₱0</span></div>
+        
+        <div class="grand-total-container">
+            <span class="total-label">Grand Total</span>
+            <span id="grand-total-display">₱0</span>
+        </div>
+
+        <button class="checkout-btn" onclick="showCheckout()">PROCEED TO CHECKOUT</button>
+    </div>
+
+    <div id="checkoutModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">💐 Order Summary</div>
+            <div id="order-list-details"></div>
+            <button class="close-modal" onclick="closeModal()">Back to Menu</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const flowers = [
+        { id: 'chry', name: 'Chrysanthemum', price: 50 },
+        { id: 'clily', name: 'Close Lily', price: 30 },
+        { id: 'gerberra', name: 'Gerberra', price: 30 },
+        { id: 'iron', name: 'Gerberra Iron', price: 150 },
+        { id: 'lily', name: 'Lily', price: 30 },
+        { id: 'peony', name: 'Peony', price: 60 },
+        { id: 'poppy', name: 'Poppy', price: 30 },
+        { id: 'r1', name: 'Rose 1', price: 40 },
+        { id: 'r2', name: 'Rose 2', price: 30 },
+        { id: 'sun', name: 'Sunflower', price: 30 },
+        { id: 'tangled', name: 'Tangled', price: 65 },
+        { id: 'tlily', name: 'Tiger Lily', price: 60 },
+        { id: 't1', name: 'Tulip 1', price: 30 },
+        { id: 't2', name: 'Tulip 2', price: 60 }
+    ];
+
+    const fillers = [
+        { id: 'buds', name: 'Buds (2 pcs)', price: 15 },
+        { id: 'daisy', name: 'Daisy (2 pcs)', price: 15 },
+        { id: 'fall', name: 'Fall (1 pc)', price: 50 },
+        { id: 'grass', name: 'Grass (2 pcs)', price: 15 },
+        { id: 'lavender', name: 'Lavender (2 pcs)', price: 15 },
+        { id: 'leaves', name: 'Leaves (2 pcs)', price: 25, hasOption: true },
+        { id: 'malunggay', name: 'Malunggay (2 pcs)', price: 15 },
+        { id: 'mdaisy', name: 'Mini Daisy (1 pc)', price: 10 },
+        { id: 'thistle', name: 'Mini Thistle (2 pcs)', price: 15 }
+    ];
+
+    const serviceFees = { 0: 0, 1: 75, 2: 130, 3: 185, 4: 240, 5: 295, 6: 350, 7: 405, 8: 460, 9: 515, 10: 570 };
+    let cart = { flowers: {}, fillers: {} };
+
+    function renderMenu() {
+        document.getElementById('flower-list').innerHTML = flowers.map(f => createRow(f, 'flowers')).join('');
+        document.getElementById('filler-list').innerHTML = fillers.map(f => createRow(f, 'fillers')).join('');
+    }
+
+    function createRow(item, type) {
+        let extra = item.hasOption ? `<div><select id="leaf-style" class="leaf-select"><option>Round Style</option><option>Sharp Style</option></select></div>` : '';
+        return `
+            <div class="item-row">
+                <div class="item-info">
+                    <span class="item-name">${item.name}</span>
+                    <span class="item-price">₱${item.price}</span>
+                    ${extra}
+                </div>
+                <div class="controls">
+                    <button class="btn" onclick="updateQty('${type}', '${item.id}', -1)">−</button>
+                    <span class="qty" id="qty-${item.id}">0</span>
+                    <button class="btn" onclick="updateQty('${type}', '${item.id}', 1)">+</button>
+                </div>
+            </div>`;
+    }
+
+    function updateQty(type, id, delta) {
+        if (!cart[type][id]) cart[type][id] = 0;
+        cart[type][id] = Math.max(0, cart[type][id] + delta);
+        document.getElementById(`qty-${id}`).innerText = cart[type][id];
+        calculate();
+    }
+
+    function calculate() {
+        let flowerCost = 0, flowerCount = 0, fillerCost = 0;
+
+        flowers.forEach(f => {
+            let count = cart.flowers[f.id] || 0;
+            flowerCost += count * f.price;
+            flowerCount += count;
+        });
+
+        fillers.forEach(f => {
+            fillerCost += (cart.fillers[f.id] || 0) * f.price;
+        });
+
+        const lightCost = document.getElementById('fairy-light').checked ? 15 : 0;
+        const totalService = serviceFees[Math.min(flowerCount, 10)];
+        const grandTotal = flowerCost + fillerCost + totalService + lightCost;
+
+        document.getElementById('total-qty').innerText = flowerCount;
+        document.getElementById('flowers-cost').innerText = '₱' + flowerCost;
+        document.getElementById('fillers-cost-display').innerText = '₱' + (fillerCost + lightCost);
+        document.getElementById('service-cost').innerText = '₱' + totalService;
+        document.getElementById('grand-total-display').innerText = '₱' + grandTotal;
+
+        return { flowerCount, flowerCost, fillerCost, lightCost, totalService, grandTotal };
+    }
+
+    function showCheckout() {
+        const data = calculate();
+        if (data.flowerCount === 0 && data.fillerCost === 0) {
+            alert("Your bouquet is empty! 💐");
+            return;
+        }
+
+        let receipt = "ITEMS SELECTED:\n--------------------------\n";
+
+        flowers.forEach(f => {
+            let count = cart.flowers[f.id] || 0;
+            if (count > 0) receipt += `${count}x ${f.name} (₱${f.price * count})\n`;
+        });
+
+        fillers.forEach(f => {
+            let count = cart.fillers[f.id] || 0;
+            if (count > 0) {
+                let style = (f.id === 'leaves') ? ` [${document.getElementById('leaf-style').value}]` : '';
+                receipt += `${count}x ${f.name}${style} (₱${f.price * count})\n`;
+            }
+        });
+
+        if (data.lightCost > 0) receipt += "1x Fairy Lights (₱15)\n";
+
+        const userNote = document.getElementById('order-note').value;
+        if (userNote.trim() !== "") receipt += `\nNOTES:\n"${userNote}"\n`;
+
+        receipt += `\n--------------------------\n`;
+        receipt += `Service Fee (Wrap/TF): ₱${data.totalService}\n`;
+        receipt += `GRAND TOTAL: ₱${data.grandTotal}`;
+
+        document.getElementById('order-list-details').innerText = receipt;
+        document.getElementById('checkoutModal').style.display = "block";
+    }
+
+    function closeModal() {
+        document.getElementById('checkoutModal').style.display = "none";
+    }
+
+    renderMenu();
+</script>
+
+</body>
+</html>
